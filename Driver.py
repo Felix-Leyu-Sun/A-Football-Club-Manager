@@ -1,181 +1,1012 @@
-from datetime import date
+from bdb import Breakpoint
 
-from Class import Position
+from Class import Player,Position
 import Model
 
-POSITIONS = [Position.GK, Position.DF, Position.MF, Position.FW]
-
-
 def show_menu():
-    print("\n=== Football Player Manager ===")
+    """the main menu screen"""
+    print("\n===Football Player Manager===")
     print("1. Add player")
     print("2. Remove player")
     print("3. View all players")
     print("4. Edit player")
-    print("5. Search players (name / previous club)")
+    print("5. Search Player")
     print("6. Sort players")
     print("7. Filter by salary")
     print("0. Exit")
 
-def get_int(prompt, low, high):
+Model.players = []
+positions = ["GK","DF","MF","FW"]
+
+#-------------------------Some Tools----------------------------------
+def get_int(prompt: str, low: int, high: int):
+    """the template for getting an integer from the user"""
     while True:
-        raw = input(prompt).strip()
+        initial_data = input(prompt).strip()
+        if initial_data == "":
+            print("Please enter an integer.")
+            continue
         try:
-            value = int(raw)
+            value = int(initial_data)
         except ValueError:
-            print("Please enter a whole number.")
+            print("Please enter an integer.")
             continue
         if low <= value <= high:
             return value
-        print(f"Please enter a number from {low} to {high}.")
+        else:
+            print(f"  Value must be between {low} and {high}.")
 
-
-def get_text(prompt, allow_blank=False):
+def get_text(prompt:str):
+    """the template for getting a text from the user"""
     while True:
-        value = input(prompt).strip()
-        if value or allow_blank:
-            return value
-        print("This field cannot be blank.")
+        initial_data = input(prompt).strip().title()
+        if initial_data != "":
+            return initial_data
+        else:
+            print("Enter shouldn't be blank.")
+            continue
 
-def print_table(player_list):
-    if not player_list:
-        print("\nNo players found.")
+def print_table(players):
+    """the template for printing a table"""
+    if not players:
+        print("\nNo players selected.")
         return
-    header = (f"{'ID':<5}{'Name':<22}{'Born':<7}{'Pos':<6}"
-              f"{'No.':<6}{'Salary/year':>14}  {'Previous club':<20}")
+    header = (f"{'ID':<4}{'Name':<22}{'Born':<6}{'Pos':<5}{'No.':<5}"
+              f"{'salary/year/£':^14}{"previous_club":^20}")
     print("\n" + header)
     print("-" * len(header))
-    for player in player_list:
-        print(f"{player.player_id:<5}{player.name:<22}{player.birth_year:<7}"
-              f"{player.position.value:<6}{player.jersey_number:<6}"
-              f"{player.salary:>14}  {player.previous_club:<20}")
+    for p in players:
+        print(f"{p.player_id:<4}{p.name:<22}{p.birth_year:<6}"
+              f"{p.position.value:<5}{p.jersey_number:<5}"
+              f"{p.salary:^14}{p.previous_club:^20}")
+    print()
 
-
+#-----------------------running code-------------------------
 def add_player():
-    name = get_text("Name: ").title()
-    current_year = date.today().year
-    birth_year = get_int("Birth year: ", 1900, current_year)
-    print("Position: 1) GK  2) DF  3) MF  4) FW")
-    position = POSITIONS[get_int("Choose position: ", 1, 4) - 1]
     while True:
-        number = get_int("Jersey number (1-99): ", 1, 99)
-        if not Model.jersey_used(number):
+        name = get_text("Name: ")
+        if not name.strip().title():
+            print("\nPlease enter a name.")
+            continue
+        if not isinstance(name.strip().title(), str):
+            print("\nPlease enter a valid name.")
+            continue
+        name = name.strip().title()
+        break
+    birth_year = get_int("Birth Year: ",1970,2026)
+    choice = get_int("Position 1)GK 2)DF 3)MF 4)FW: ",1,4)
+    position = Position(positions[choice-1])
+    while True:
+        jersey_number = get_int("Jersey Number: ",1,99)
+        if not Model.jersey_used(jersey_number):
             break
-        print("That number is already in use. Choose another one.")
-        salary = get_int("Salary per year: ", 0, 1_000_000_000)
-        club = get_text("Previous club (press Enter if none): ", allow_blank=True).title()
-        player = Model.add_player(name, birth_year, position, number, salary, club)
-        if player is None:
-            print("Player could not be added. Check the name and jersey number.")
-        else:
-            print(f"Added {player.name} with ID {player.player_id}.")
+        print("That number is already in use.")
+    salary = get_int("Salary/year: ",0,1000000000)
+    club = input("Previous club (can be empty): ").strip().title()
+    Model.add_player(name,birth_year,position,jersey_number,salary,club)
+    print(f"Successfully added player {name.strip().title()}")
+
+
 
 def remove_player():
-    if not Model.players:
-        print("There are no players to remove.")
-        return
-    player_id = get_int("Player ID (0 to cancel): ", 0, max(p.player_id for p in Model.players))
-    if player_id == 0:
-        print("Cancelled.")
-    elif Model.remove_player(player_id):
-        print(f"Player {player_id} removed.")
-    else:
-        print(f"Player {player_id} was not found. Nothing was removed.")
+    pass
+
 
 def edit_player():
     if not Model.players:
-        print("There are no players to edit.")
+        print("\nNo players selected.")
         return
+
     print_table(Model.players)
-    player_id = get_int("Player ID (0 to cancel): ", 0, max(p.player_id for p in Model.players))
-    if player_id == 0:
+    player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
+    if player_id==0:
         print("Cancelled.")
         return
-    player = Model.find_player(player_id)
+
+    player=None
+    for p in Model.players:
+        if p.player_id == player_id:
+            player=p
+            break
+
     if player is None:
-        print(f"Player {player_id} was not found.")
+        print("Player{player_id} not found.")
         return
+
     while True:
         print_table([player])
-        print("Edit: 1) Name  2) Birth year  3) Position  4) Jersey number")
-        print("      5) Salary  6) Previous club  0) Back")
-        choice = get_int("Choice: ", 0, 6)
-        if choice == 0:
-            return
-        changes = {}
+        print("Edit:1)Name 2)Birth year 3)Position 4)Jersey Number 5)Salary 6)Previous club 0)Cancelled")
+        choice = get_int("Choice:",0,6)
         if choice == 1:
-            changes['name'] = get_text("New name: ").title()
+            player.name = get_text("Name: ")
+            print("Name updated.")
         elif choice == 2:
-            changes['birth_year'] = get_int("New birth year: ", 1900, date.today().year)
+            player.birth_year = get_int("Birth Year: ",1970,2026)
+            print("Birth year updated.")
         elif choice == 3:
-            print("Position: 1) GK  2) DF  3) MF  4) FW")
-            changes['position'] = POSITIONS[get_int("Choose position: ", 1, 4) - 1]
+            option = get_int("New position 1)GK 2)DF 3)MF 4)FW: ", 1, 4)
+            player.position = Position(positions[option - 1])
+            print("Position updated.")
         elif choice == 4:
-            changes['jersey_number'] = get_int("New jersey number: ", 1, 99)
+            while True:
+                jersey_number = get_int("New jersey Number: ", 1, 99)
+                if jersey_number!=player.jersey_number and Model.jersey_used(jersey_number):
+                    print("That number is already in use.")
+                else:
+                    player.jersey_number = jersey_number
+                    print("Jersey number updated.")
+                    break
         elif choice == 5:
-            changes['salary'] = get_int("New salary per year: ", 0, 1_000_000_000)
+            player.salary = get_int("Salary/year: ",0,1000000000)
+            print("Salary updated.")
         elif choice == 6:
-            changes['previous_club'] = get_text("Previous club (Enter for none): ", allow_blank=True).title()
-        success, message = Model.update_player(player_id, **changes)
-        print(message)
-        if success:
-            player = Model.find_player(player_id)
+            player.previous_club = input("New previous club (can be empty): ").strip().title()
+            print("Previous club updated.")
+        elif choice == 0:
+            print("Player updated.")
+            return
+
 
 def search_player():
-    keyword = get_text("Search name or previous club: ")
-    print_table(Model.search_players(keyword))
+    pass
 
 
 def sort_players():
-    if not Model.players:
-        print("There are no players to sort.")
-        return
-    choice = get_int("Sort by 1) position 2) birth year 3) salary: ", 1, 3)
-    result = list(Model.players)
+    choice = get_int("Sort by 1)position 2)birth year 3)salary: ", 1, 3)
     if choice == 1:
-        order = {position: index for index, position in enumerate(POSITIONS)}
-        result.sort(key=lambda player: order[player.position])
-    elif choice == 2:
-        result.sort(key=lambda player: player.birth_year, reverse=True)
+        result = []
+        for position in positions:
+            for p in Model.players:
+                if p.position.value == position:
+                    result.append(p)
+        print_table(result)
+        return result
+    if choice == 2:
+        result=list(Model.players)
+        for i in range (len(result)):
+            for j in range (len(result)-1-i):
+                if result[j].birth_year < result[j+1].birth_year:
+                    result[j], result[j+1] = result[j+1], result[j]
+        print_table(result)
+        return result
     else:
-        direction = get_int("1) Ascending  2) Descending: ", 1, 2)
-        result.sort(key=lambda player: player.salary, reverse=(direction == 2))
-    print_table(result)
+        result = list(Model.players)
+        option = get_int("1)ascending 2)descending: ",1,2)
+        if option == 1:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary > result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+        else:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary < result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+
+def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
+    while True:
+      filter_data1 = input(prompt).strip()
+      if filter_data1 =='':
+        print('The salary of the players should be an integer.So enter an integer,Please')
+        continue
+      try:
+        value_sf = int(filter_data1)
+      except ValueError:
+        print('The salary of the player should be an integer.So enter an integer,Please')
+        continue
+      if low_sf <= value_sf <= high_sf:
+        return value_sf
+      else:
+        print(f'   The salary of the players must be between {low_sf} and {high_sf} bro')
+
 
 
 def filter_salary():
-    low = get_int("Minimum salary: ", 0, 1_000_000_000)
-    high = get_int("Maximum salary: ", low, 1_000_000_000)
-    result = []
-    for player in Model.players:
-        if low <= player.salary <= high:
-            result.append(player)
-    print_table(result)
+    low_sf = get_int_of_filter('The lower bound of the salary is :',0,1000000000)
+    high_sf = get_int_of_filter('The upper bound of the salary is :',low_sf,1000000000)
+
+    result_sf = []
+    for x_sf in Model.players:
+        if low_sf<=x_sf.salary<=high_sf:
+            result_sf.append(x_sf)
+    if not result_sf:
+        print(f'\n No player owns the salary between {low_sf} and {high_sf}')
+        return result_sf
+    print(f'\n Player(s) who earn the salary between {low_sf} and {high_sf} are shown below')
+    print_table(result_sf)
+    return result_sf
+#####The function and variety that have '_sf' tail are for the function of sorting players with the salary .So don't use it again.
+
 
 def main():
-    while True:
+    running = True
+    while running:
         show_menu()
-        choice = input("\nEnter your choice: ").strip()
+        choice = input("\nEnter your choice: ")
         if choice == "1":
             add_player()
         elif choice == "2":
             remove_player()
         elif choice == "3":
             print_table(Model.players)
-        elif choice == "4":
+        elif choice =="4":
             edit_player()
-        elif choice == "5":
+        elif choice =="5":
             search_player()
-        elif choice == "6":
+        elif choice =="6":
             sort_players()
         elif choice == "7":
             filter_salary()
         elif choice == "0":
-            print("Goodbye!")
-            break
+            running = False
+            print("\nGoodbye!")
         else:
-            print("Invalid menu choice. Enter a number from 0 to 7.")
-
+            print("Please enter a valid option")
 
 if __name__ == "__main__":
     main()
+
+
+from bdb import Breakpoint
+
+from Class import Player,Position
+import Model
+
+def show_menu():
+    """the main menu screen"""
+    print("\n===Football Player Manager===")
+    print("1. Add player")
+    print("2. Remove player")
+    print("3. View all players")
+    print("4. Edit player")
+    print("5. Search Player")
+    print("6. Sort players")
+    print("7. Filter by salary")
+    print("0. Exit")
+
+Model.players = []
+positions = ["GK","DF","MF","FW"]
+
+#-------------------------Some Tools----------------------------------
+def get_int(prompt: str, low: int, high: int):
+    """the template for getting an integer from the user"""
+    while True:
+        initial_data = input(prompt).strip()
+        if initial_data == "":
+            print("Please enter an integer.")
+            continue
+        try:
+            value = int(initial_data)
+        except ValueError:
+            print("Please enter an integer.")
+            continue
+        if low <= value <= high:
+            return value
+        else:
+            print(f"  Value must be between {low} and {high}.")
+
+def get_text(prompt:str):
+    """the template for getting a text from the user"""
+    while True:
+        initial_data = input(prompt).strip().title()
+        if initial_data != "":
+            return initial_data
+        else:
+            print("Enter shouldn't be blank.")
+            continue
+
+def print_table(players):
+    """the template for printing a table"""
+    if not players:
+        print("\nNo players selected.")
+        return
+    header = (f"{'ID':<4}{'Name':<22}{'Born':<6}{'Pos':<5}{'No.':<5}"
+              f"{'salary/year/£':^14}{"previous_club":^20}")
+    print("\n" + header)
+    print("-" * len(header))
+    for p in players:
+        print(f"{p.player_id:<4}{p.name:<22}{p.birth_year:<6}"
+              f"{p.position.value:<5}{p.jersey_number:<5}"
+              f"{p.salary:^14}{p.previous_club:^20}")
+    print()
+
+#-----------------------running code-------------------------
+def add_player():
+    while True:
+        name = get_text("Name: ")
+        if not name.strip().title():
+            print("\nPlease enter a name.")
+            continue
+        if not isinstance(name.strip().title(), str):
+            print("\nPlease enter a valid name.")
+            continue
+        name = name.strip().title()
+        break
+    birth_year = get_int("Birth Year: ",1970,2026)
+    choice = get_int("Position 1)GK 2)DF 3)MF 4)FW: ",1,4)
+    position = Position(positions[choice-1])
+    while True:
+        jersey_number = get_int("Jersey Number: ",1,99)
+        if not Model.jersey_used(jersey_number):
+            break
+        print("That number is already in use.")
+    salary = get_int("Salary/year: ",0,1000000000)
+    club = input("Previous club (can be empty): ").strip().title()
+    Model.add_player(name,birth_year,position,jersey_number,salary,club)
+    print(f"Successfully added player {name.strip().title()}")
+
+
+
+def remove_player():
+    pass
+
+
+def edit_player():
+    if not Model.players:
+        print("\nNo players selected.")
+        return
+
+    print_table(Model.players)
+    player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
+    if player_id==0:
+        print("Cancelled.")
+        return
+
+    player=None
+    for p in Model.players:
+        if p.player_id == player_id:
+            player=p
+            break
+
+    if player is None:
+        print("Player{player_id} not found.")
+        return
+
+    while True:
+        print_table([player])
+        print("Edit:1)Name 2)Birth year 3)Position 4)Jersey Number 5)Salary 6)Previous club 0)Cancelled")
+        choice = get_int("Choice:",0,6)
+        if choice == 1:
+            player.name = get_text("Name: ")
+            print("Name updated.")
+        elif choice == 2:
+            player.birth_year = get_int("Birth Year: ",1970,2026)
+            print("Birth year updated.")
+        elif choice == 3:
+            option = get_int("New position 1)GK 2)DF 3)MF 4)FW: ", 1, 4)
+            player.position = Position(positions[option - 1])
+            print("Position updated.")
+        elif choice == 4:
+            while True:
+                jersey_number = get_int("New jersey Number: ", 1, 99)
+                if jersey_number!=player.jersey_number and Model.jersey_used(jersey_number):
+                    print("That number is already in use.")
+                else:
+                    player.jersey_number = jersey_number
+                    print("Jersey number updated.")
+                    break
+        elif choice == 5:
+            player.salary = get_int("Salary/year: ",0,1000000000)
+            print("Salary updated.")
+        elif choice == 6:
+            player.previous_club = input("New previous club (can be empty): ").strip().title()
+            print("Previous club updated.")
+        elif choice == 0:
+            print("Player updated.")
+            return
+
+
+def search_player():
+    pass
+
+
+def sort_players():
+    choice = get_int("Sort by 1)position 2)birth year 3)salary: ", 1, 3)
+    if choice == 1:
+        result = []
+        for position in positions:
+            for p in Model.players:
+                if p.position.value == position:
+                    result.append(p)
+        print_table(result)
+        return result
+    if choice == 2:
+        result=list(Model.players)
+        for i in range (len(result)):
+            for j in range (len(result)-1-i):
+                if result[j].birth_year < result[j+1].birth_year:
+                    result[j], result[j+1] = result[j+1], result[j]
+        print_table(result)
+        return result
+    else:
+        result = list(Model.players)
+        option = get_int("1)ascending 2)descending: ",1,2)
+        if option == 1:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary > result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+        else:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary < result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+
+def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
+    while True:
+      filter_data1 = input(prompt).strip()
+      if filter_data1 =='':
+        print('The salary of the players should be an integer.So enter an integer,Please')
+        continue
+      try:
+        value_sf = int(filter_data1)
+      except ValueError:
+        print('The salary of the player should be an integer.So enter an integer,Please')
+        continue
+      if low_sf <= value_sf <= high_sf:
+        return value_sf
+      else:
+        print(f'   The salary of the players must be between {low_sf} and {high_sf} bro')
+
+
+
+def filter_salary():
+    low_sf = get_int_of_filter('The lower bound of the salary is :',0,1000000000)
+    high_sf = get_int_of_filter('The upper bound of the salary is :',low_sf,1000000000)
+
+    result_sf = []
+    for x_sf in Model.players:
+        if low_sf<=x_sf.salary<=high_sf:
+            result_sf.append(x_sf)
+    if not result_sf:
+        print(f'\n No player owns the salary between {low_sf} and {high_sf}')
+        return result_sf
+    print(f'\n Player(s) who earn the salary between {low_sf} and {high_sf} are shown below')
+    print_table(result_sf)
+    return result_sf
+#####The function and variety that have '_sf' tail are for the function of sorting players with the salary .So don't use it again.
+
+
+def main():
+    running = True
+    while running:
+        show_menu()
+        choice = input("\nEnter your choice: ")
+        if choice == "1":
+            add_player()
+        elif choice == "2":
+            remove_player()
+        elif choice == "3":
+            print_table(Model.players)
+        elif choice =="4":
+            edit_player()
+        elif choice =="5":
+            search_player()
+        elif choice =="6":
+            sort_players()
+        elif choice == "7":
+            filter_salary()
+        elif choice == "0":
+            running = False
+            print("\nGoodbye!")
+        else:
+            print("Please enter a valid option")
+
+if __name__ == "__main__":
+    main()
+
+
+from bdb import Breakpoint
+
+from Class import Player,Position
+import Model
+
+def show_menu():
+    """the main menu screen"""
+    print("\n===Football Player Manager===")
+    print("1. Add player")
+    print("2. Remove player")
+    print("3. View all players")
+    print("4. Edit player")
+    print("5. Search Player")
+    print("6. Sort players")
+    print("7. Filter by salary")
+    print("0. Exit")
+
+Model.players = []
+positions = ["GK","DF","MF","FW"]
+
+#-------------------------Some Tools----------------------------------
+def get_int(prompt: str, low: int, high: int):
+    """the template for getting an integer from the user"""
+    while True:
+        initial_data = input(prompt).strip()
+        if initial_data == "":
+            print("Please enter an integer.")
+            continue
+        try:
+            value = int(initial_data)
+        except ValueError:
+            print("Please enter an integer.")
+            continue
+        if low <= value <= high:
+            return value
+        else:
+            print(f"  Value must be between {low} and {high}.")
+
+def get_text(prompt:str):
+    """the template for getting a text from the user"""
+    while True:
+        initial_data = input(prompt).strip().title()
+        if initial_data != "":
+            return initial_data
+        else:
+            print("Enter shouldn't be blank.")
+            continue
+
+def print_table(players):
+    """the template for printing a table"""
+    if not players:
+        print("\nNo players selected.")
+        return
+    header = (f"{'ID':<4}{'Name':<22}{'Born':<6}{'Pos':<5}{'No.':<5}"
+              f"{'salary/year/£':^14}{"previous_club":^20}")
+    print("\n" + header)
+    print("-" * len(header))
+    for p in players:
+        print(f"{p.player_id:<4}{p.name:<22}{p.birth_year:<6}"
+              f"{p.position.value:<5}{p.jersey_number:<5}"
+              f"{p.salary:^14}{p.previous_club:^20}")
+    print()
+
+#-----------------------running code-------------------------
+def add_player():
+    while True:
+        name = get_text("Name: ")
+        if not name.strip().title():
+            print("\nPlease enter a name.")
+            continue
+        if not isinstance(name.strip().title(), str):
+            print("\nPlease enter a valid name.")
+            continue
+        name = name.strip().title()
+        break
+    birth_year = get_int("Birth Year: ",1970,2026)
+    choice = get_int("Position 1)GK 2)DF 3)MF 4)FW: ",1,4)
+    position = Position(positions[choice-1])
+    while True:
+        jersey_number = get_int("Jersey Number: ",1,99)
+        if not Model.jersey_used(jersey_number):
+            break
+        print("That number is already in use.")
+    salary = get_int("Salary/year: ",0,1000000000)
+    club = input("Previous club (can be empty): ").strip().title()
+    Model.add_player(name,birth_year,position,jersey_number,salary,club)
+    print(f"Successfully added player {name.strip().title()}")
+
+
+
+def remove_player():
+    pass
+
+
+def edit_player():
+    if not Model.players:
+        print("\nNo players selected.")
+        return
+
+    print_table(Model.players)
+    player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
+    if player_id==0:
+        print("Cancelled.")
+        return
+
+    player=None
+    for p in Model.players:
+        if p.player_id == player_id:
+            player=p
+            break
+
+    if player is None:
+        print("Player{player_id} not found.")
+        return
+
+    while True:
+        print_table([player])
+        print("Edit:1)Name 2)Birth year 3)Position 4)Jersey Number 5)Salary 6)Previous club 0)Cancelled")
+        choice = get_int("Choice:",0,6)
+        if choice == 1:
+            player.name = get_text("Name: ")
+            print("Name updated.")
+        elif choice == 2:
+            player.birth_year = get_int("Birth Year: ",1970,2026)
+            print("Birth year updated.")
+        elif choice == 3:
+            option = get_int("New position 1)GK 2)DF 3)MF 4)FW: ", 1, 4)
+            player.position = Position(positions[option - 1])
+            print("Position updated.")
+        elif choice == 4:
+            while True:
+                jersey_number = get_int("New jersey Number: ", 1, 99)
+                if jersey_number!=player.jersey_number and Model.jersey_used(jersey_number):
+                    print("That number is already in use.")
+                else:
+                    player.jersey_number = jersey_number
+                    print("Jersey number updated.")
+                    break
+        elif choice == 5:
+            player.salary = get_int("Salary/year: ",0,1000000000)
+            print("Salary updated.")
+        elif choice == 6:
+            player.previous_club = input("New previous club (can be empty): ").strip().title()
+            print("Previous club updated.")
+        elif choice == 0:
+            print("Player updated.")
+            return
+
+
+def search_player():
+    pass
+
+
+def sort_players():
+    choice = get_int("Sort by 1)position 2)birth year 3)salary: ", 1, 3)
+    if choice == 1:
+        result = []
+        for position in positions:
+            for p in Model.players:
+                if p.position.value == position:
+                    result.append(p)
+        print_table(result)
+        return result
+    if choice == 2:
+        result=list(Model.players)
+        for i in range (len(result)):
+            for j in range (len(result)-1-i):
+                if result[j].birth_year < result[j+1].birth_year:
+                    result[j], result[j+1] = result[j+1], result[j]
+        print_table(result)
+        return result
+    else:
+        result = list(Model.players)
+        option = get_int("1)ascending 2)descending: ",1,2)
+        if option == 1:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary > result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+        else:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary < result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+
+def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
+    while True:
+      filter_data1 = input(prompt).strip()
+      if filter_data1 =='':
+        print('The salary of the players should be an integer.So enter an integer,Please')
+        continue
+      try:
+        value_sf = int(filter_data1)
+      except ValueError:
+        print('The salary of the player should be an integer.So enter an integer,Please')
+        continue
+      if low_sf <= value_sf <= high_sf:
+        return value_sf
+      else:
+        print(f'   The salary of the players must be between {low_sf} and {high_sf} bro')
+
+
+
+def filter_salary():
+    low_sf = get_int_of_filter('The lower bound of the salary is :',0,1000000000)
+    high_sf = get_int_of_filter('The upper bound of the salary is :',low_sf,1000000000)
+
+    result_sf = []
+    for x_sf in Model.players:
+        if low_sf<=x_sf.salary<=high_sf:
+            result_sf.append(x_sf)
+    if not result_sf:
+        print(f'\n No player owns the salary between {low_sf} and {high_sf}')
+        return result_sf
+    print(f'\n Player(s) who earn the salary between {low_sf} and {high_sf} are shown below')
+    print_table(result_sf)
+    return result_sf
+#####The function and variety that have '_sf' tail are for the function of sorting players with the salary .So don't use it again.
+
+
+def main():
+    running = True
+    while running:
+        show_menu()
+        choice = input("\nEnter your choice: ")
+        if choice == "1":
+            add_player()
+        elif choice == "2":
+            remove_player()
+        elif choice == "3":
+            print_table(Model.players)
+        elif choice =="4":
+            edit_player()
+        elif choice =="5":
+            search_player()
+        elif choice =="6":
+            sort_players()
+        elif choice == "7":
+            filter_salary()
+        elif choice == "0":
+            running = False
+            print("\nGoodbye!")
+        else:
+            print("Please enter a valid option")
+
+if __name__ == "__main__":
+    main()
+
+
+from bdb import Breakpoint
+
+from Class import Player,Position
+import Model
+
+def show_menu():
+    """the main menu screen"""
+    print("\n===Football Player Manager===")
+    print("1. Add player")
+    print("2. Remove player")
+    print("3. View all players")
+    print("4. Edit player")
+    print("5. Search Player")
+    print("6. Sort players")
+    print("7. Filter by salary")
+    print("0. Exit")
+
+Model.players = []
+positions = ["GK","DF","MF","FW"]
+
+#-------------------------Some Tools----------------------------------
+def get_int(prompt: str, low: int, high: int):
+    """the template for getting an integer from the user"""
+    while True:
+        initial_data = input(prompt).strip()
+        if initial_data == "":
+            print("Please enter an integer.")
+            continue
+        try:
+            value = int(initial_data)
+        except ValueError:
+            print("Please enter an integer.")
+            continue
+        if low <= value <= high:
+            return value
+        else:
+            print(f"  Value must be between {low} and {high}.")
+
+def get_text(prompt:str):
+    """the template for getting a text from the user"""
+    while True:
+        initial_data = input(prompt).strip().title()
+        if initial_data != "":
+            return initial_data
+        else:
+            print("Enter shouldn't be blank.")
+            continue
+
+def print_table(players):
+    """the template for printing a table"""
+    if not players:
+        print("\nNo players selected.")
+        return
+    header = (f"{'ID':<4}{'Name':<22}{'Born':<6}{'Pos':<5}{'No.':<5}"
+              f"{'salary/year/£':^14}{"previous_club":^20}")
+    print("\n" + header)
+    print("-" * len(header))
+    for p in players:
+        print(f"{p.player_id:<4}{p.name:<22}{p.birth_year:<6}"
+              f"{p.position.value:<5}{p.jersey_number:<5}"
+              f"{p.salary:^14}{p.previous_club:^20}")
+    print()
+
+#-----------------------running code-------------------------
+def add_player():
+    while True:
+        name = get_text("Name: ")
+        if not name.strip().title():
+            print("\nPlease enter a name.")
+            continue
+        if not isinstance(name.strip().title(), str):
+            print("\nPlease enter a valid name.")
+            continue
+        name = name.strip().title()
+        break
+    birth_year = get_int("Birth Year: ",1970,2026)
+    choice = get_int("Position 1)GK 2)DF 3)MF 4)FW: ",1,4)
+    position = Position(positions[choice-1])
+    while True:
+        jersey_number = get_int("Jersey Number: ",1,99)
+        if not Model.jersey_used(jersey_number):
+            break
+        print("That number is already in use.")
+    salary = get_int("Salary/year: ",0,1000000000)
+    club = input("Previous club (can be empty): ").strip().title()
+    Model.add_player(name,birth_year,position,jersey_number,salary,club)
+    print(f"Successfully added player {name.strip().title()}")
+
+
+
+def remove_player():
+    pass
+
+
+def edit_player():
+    if not Model.players:
+        print("\nNo players selected.")
+        return
+
+    print_table(Model.players)
+    player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
+    if player_id==0:
+        print("Cancelled.")
+        return
+
+    player=None
+    for p in Model.players:
+        if p.player_id == player_id:
+            player=p
+            break
+
+    if player is None:
+        print("Player{player_id} not found.")
+        return
+
+    while True:
+        print_table([player])
+        print("Edit:1)Name 2)Birth year 3)Position 4)Jersey Number 5)Salary 6)Previous club 0)Cancelled")
+        choice = get_int("Choice:",0,6)
+        if choice == 1:
+            player.name = get_text("Name: ")
+            print("Name updated.")
+        elif choice == 2:
+            player.birth_year = get_int("Birth Year: ",1970,2026)
+            print("Birth year updated.")
+        elif choice == 3:
+            option = get_int("New position 1)GK 2)DF 3)MF 4)FW: ", 1, 4)
+            player.position = Position(positions[option - 1])
+            print("Position updated.")
+        elif choice == 4:
+            while True:
+                jersey_number = get_int("New jersey Number: ", 1, 99)
+                if jersey_number!=player.jersey_number and Model.jersey_used(jersey_number):
+                    print("That number is already in use.")
+                else:
+                    player.jersey_number = jersey_number
+                    print("Jersey number updated.")
+                    break
+        elif choice == 5:
+            player.salary = get_int("Salary/year: ",0,1000000000)
+            print("Salary updated.")
+        elif choice == 6:
+            player.previous_club = input("New previous club (can be empty): ").strip().title()
+            print("Previous club updated.")
+        elif choice == 0:
+            print("Player updated.")
+            return
+
+
+def search_player():
+    pass
+
+
+def sort_players():
+    choice = get_int("Sort by 1)position 2)birth year 3)salary: ", 1, 3)
+    if choice == 1:
+        result = []
+        for position in positions:
+            for p in Model.players:
+                if p.position.value == position:
+                    result.append(p)
+        print_table(result)
+        return result
+    if choice == 2:
+        result=list(Model.players)
+        for i in range (len(result)):
+            for j in range (len(result)-1-i):
+                if result[j].birth_year < result[j+1].birth_year:
+                    result[j], result[j+1] = result[j+1], result[j]
+        print_table(result)
+        return result
+    else:
+        result = list(Model.players)
+        option = get_int("1)ascending 2)descending: ",1,2)
+        if option == 1:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary > result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+        else:
+            for i in range(len(result)):
+                for j in range(len(result) -1 -i):
+                    if result[j].salary < result[j+1].salary:
+                        result[j], result[j+1] = result[j+1], result[j]
+            print_table(result)
+            return result
+
+def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
+    while True:
+      filter_data1 = input(prompt).strip()
+      if filter_data1 =='':
+        print('The salary of the players should be an integer.So enter an integer,Please')
+        continue
+      try:
+        value_sf = int(filter_data1)
+      except ValueError:
+        print('The salary of the player should be an integer.So enter an integer,Please')
+        continue
+      if low_sf <= value_sf <= high_sf:
+        return value_sf
+      else:
+        print(f'   The salary of the players must be between {low_sf} and {high_sf} bro')
+
+
+
+def filter_salary():
+    low_sf = get_int_of_filter('The lower bound of the salary is :',0,1000000000)
+    high_sf = get_int_of_filter('The upper bound of the salary is :',low_sf,1000000000)
+
+    result_sf = []
+    for x_sf in Model.players:
+        if low_sf<=x_sf.salary<=high_sf:
+            result_sf.append(x_sf)
+    if not result_sf:
+        print(f'\n No player owns the salary between {low_sf} and {high_sf}')
+        return result_sf
+    print(f'\n Player(s) who earn the salary between {low_sf} and {high_sf} are shown below')
+    print_table(result_sf)
+    return result_sf
+#####The function and variety that have '_sf' tail are for the function of sorting players with the salary .So don't use it again.
+
+
+def main():
+    running = True
+    while running:
+        show_menu()
+        choice = input("\nEnter your choice: ")
+        if choice == "1":
+            add_player()
+        elif choice == "2":
+            remove_player()
+        elif choice == "3":
+            print_table(Model.players)
+        elif choice =="4":
+            edit_player()
+        elif choice =="5":
+            search_player()
+        elif choice =="6":
+            sort_players()
+        elif choice == "7":
+            filter_salary()
+        elif choice == "0":
+            running = False
+            print("\nGoodbye!")
+        else:
+            print("Please enter a valid option")
+
+if __name__ == "__main__":
+    main()
+
+
