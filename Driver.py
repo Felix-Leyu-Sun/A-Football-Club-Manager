@@ -89,7 +89,27 @@ def add_player():
 
 
 def remove_player():
-    pass
+    if not Model.players:
+        print("\nNo players selected.")
+        return
+    print_table([Model.players])
+    player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
+    if player_id ==0:
+        print("Cancelled.")
+        return
+    player=None
+    for p in Model.players:
+        if p.player_id == player_id:
+            player=p
+            break
+    if player is None:
+        print("Player{player_id} was not found.")
+        return
+    while True:
+        Model.players.remove(player_id)
+        print(f"Player{player_id} has been removed.")
+        return
+
 
 
 def edit_player():
@@ -148,7 +168,29 @@ def edit_player():
 
 
 def search_player():
-    pass
+    player=""
+    while True:
+        name = get_text("Enter player name: ")
+        if not name.strip().title():
+            print("\nPlease enter a name.")
+            continue
+        name = name.strip().title()
+        break
+    for p in Model.players:
+        if p.name == name:
+            player=p
+            break
+    if player is None:
+        print("Player not found.")
+        return None
+    while True:
+        return player
+
+
+
+
+
+
 
 
 def sort_players():
