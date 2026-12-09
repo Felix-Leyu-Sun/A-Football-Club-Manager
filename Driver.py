@@ -52,7 +52,7 @@ def print_table(players):
         print("\nNo players selected.")
         return
     header = (f"{'ID':<4}{'Name':<22}{'Born':<6}{'Pos':<5}{'No.':<5}"
-              f"{'salary/year/£':^14}{"previous_club":^20}")
+              f"{'salary/year/£':^14}{'previous_club':^20}")
     print("\n" + header)
     print("-" * len(header))
     for p in players:
@@ -87,29 +87,29 @@ def add_player():
     print(f"Successfully added player {name.strip().title()}")
 
 
-
 def remove_player():
     if not Model.players:
         print("\nNo players selected.")
         return
-    print_table([Model.players])
-    player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
-    if player_id ==0:
+
+    print_table(Model.players)
+    player_id = get_int("\nPlayer ID(0 to cancel): ", 0, 100)
+    if player_id == 0:
         print("Cancelled.")
         return
-    player=None
+
+    player = None
     for p in Model.players:
         if p.player_id == player_id:
-            player=p
+            player = p
             break
+
     if player is None:
-        print("Player{player_id} was not found.")
-        return
-    while True:
-        Model.players.remove(player_id)
-        print(f"Player{player_id} has been removed.")
+        print(f"Player {player_id} was not found.")
         return
 
+    Model.players.remove(player)
+    print(f"Player {player_id} has been removed.")
 
 
 def edit_player():
@@ -130,7 +130,7 @@ def edit_player():
             break
 
     if player is None:
-        print("Player{player_id} not found.")
+        print(f"Player {player_id} not found.")
         return
 
     while True:
@@ -168,32 +168,31 @@ def edit_player():
 
 
 def search_player():
-    player=""
-    while True:
-        name = get_text("Enter player name: ")
-        if not name.strip().title():
-            print("\nPlease enter a name.")
-            continue
-        name = name.strip().title()
-        break
+    if not Model.players:
+        print("\nNo players selected.")
+        return
+
+    name = get_text("Enter player name: ")
+    player = None
+
     for p in Model.players:
         if p.name == name:
-            player=p
+            player = p
             break
+
     if player is None:
-        print("Player not found.")
-        return None
-    while True:
-        return player
+        print(f"Player named {name} was not found.")
+        return
 
-
-
-
-
-
+    print_table([player])
+    return player
 
 
 def sort_players():
+    if not Model.players:
+        print("\nNo players selected.")
+        return []
+
     choice = get_int("Sort by 1)position 2)birth year 3)salary: ", 1, 3)
     if choice == 1:
         result = []
@@ -246,8 +245,11 @@ def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
         print(f'   The salary of the players must be between {low_sf} and {high_sf} bro')
 
 
-
 def filter_salary():
+    if not Model.players:
+        print("\nNo players selected.")
+        return []
+
     low_sf = get_int_of_filter('The lower bound of the salary is :',0,1000000000)
     high_sf = get_int_of_filter('The upper bound of the salary is :',low_sf,1000000000)
 
@@ -291,5 +293,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
