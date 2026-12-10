@@ -267,7 +267,7 @@ def filter_salary():
 #####The function and variety that have '_sf' tail are for the function of sorting players with the salary .So don't use it again.
 
 
-def run_concole():
+def run_console():
     running = True
     while running:
         show_menu()
