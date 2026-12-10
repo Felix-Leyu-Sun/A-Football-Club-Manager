@@ -1,5 +1,5 @@
-from Class import Player,Position
-import Model
+from models.player import Position
+import services.roster
 from ui.tables import print_table
 
 def show_menu():
@@ -14,7 +14,6 @@ def show_menu():
     print("7. Filter by salary")
     print("0. Exit")
 
-Model.players = []
 positions = ["GK","DF","MF","FW"]
 
 #-------------------------Some Tools----------------------------------
@@ -63,49 +62,49 @@ def add_player():
     position = Position(positions[choice-1])
     while True:
         jersey_number = get_int("Jersey Number: ",1,99)
-        if not Model.jersey_used(jersey_number):
+        if not services.roster.jersey_used(jersey_number):
             break
         print("That number is already in use.")
     salary = get_int("Salary/year: ",0,1000000000)
     club = input("Previous club (can be empty): ").strip().title()
-    Model.add_player(name,birth_year,position,jersey_number,salary,club)
+    services.roster.add_player(name,birth_year,position,jersey_number,salary,club)
     print(f"\nSuccessfully added player {name.strip().title()}")
 
 
 
 def remove_player():
-    if not Model.players:
+    if not services.roster.players:
         print("\nNo players have been input.")
         return
-    print_table(Model.players)
+    print_table(services.roster.players)
     player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
     if player_id ==0:
         print("Cancelled.")
         return
-    if Model.remove_player(player_id):
+    if services.roster.remove_player(player_id):
         print(f"Successfully removed player {player_id}")
     else:
-        print(f"\nPlayer {player_id} has been removed.")
+        print(f"\nPlayer {player_id} was not found.")
 
 
 def edit_player():
-    if not Model.players:
+    if not services.roster.players:
         print("\nNo players have been added.")
         return
 
-    print_table(Model.players)
+    print_table(services.roster.players)
 
     player_id = get_int(
         "\nPlayer ID (0 to cancel): ",
         0,
-        Model.next_id - 1
+        services.roster.next_id - 1
     )
 
     if player_id == 0:
         print("Cancelled.")
         return
 
-    player = Model.find_player_by_id(player_id)
+    player = services.roster.find_player_by_id(player_id)
 
     if player is None:
         print(f"Player {player_id} not found.")
@@ -123,12 +122,12 @@ def edit_player():
 
         if choice == 1:
             name = get_text("Name: ")
-            Model.edit_player(player, "name", name)
+            services.roster.edit_player(player, "name", name)
             print("Name updated.")
 
         elif choice == 2:
             birth_year = get_int("Birth year: ", 1970, 2026)
-            Model.edit_player(player, "birth_year", birth_year)
+            services.roster.edit_player(player, "birth_year", birth_year)
             print("Birth year updated.")
 
         elif choice == 3:
@@ -139,7 +138,7 @@ def edit_player():
             )
 
             position = Position(positions[option - 1])
-            Model.edit_player(player, "position", position)
+            services.roster.edit_player(player, "position", position)
             print("Position updated.")
 
         elif choice == 4:
@@ -148,7 +147,7 @@ def edit_player():
                     "New jersey number: ", 1, 99
                 )
 
-                if Model.edit_player(player, "jersey_number", jersey_number):
+                if services.roster.edit_player(player, "jersey_number", jersey_number):
                     print("Jersey number updated.")
                     break
 
@@ -156,7 +155,7 @@ def edit_player():
 
         elif choice == 5:
             salary = get_int("Salary/year: ", 0, 1000000000)
-            Model.edit_player(player, "salary", salary)
+            services.roster.edit_player(player, "salary", salary)
             print("Salary updated.")
 
         elif choice == 6:
@@ -164,7 +163,7 @@ def edit_player():
                 "New previous club (can be empty): "
             ).strip().title()
 
-            Model.edit_player(player, "previous_club", previous_club)
+            services.roster.edit_player(player, "previous_club", previous_club)
             print("Previous club updated.")
 
         elif choice == 0:
@@ -173,17 +172,12 @@ def edit_player():
 
 
 def search_player():
-    if not Model.players:
+    if not services.roster.players:
         print("\nNo players selected.")
         return
 
     name = get_text("Enter player name: ")
-    player = Model.find_player_by_name(name)
-
-    for p in Model.players:
-        if p.name == name:
-            player = p
-            break
+    player = services.roster.find_player_by_name(name)
 
     if player is None:
         print(f"Player named {name} was not found.")
@@ -193,43 +187,23 @@ def search_player():
 
 
 def sort_players():
-    if not Model.players:
+    if not services.roster.players:
         print("\nNo players selected.")
         return []
-    choice = get_int("Sort by 1)position 2)birth year 3)salary: ", 1, 3)
-    if choice == 1:
-        result = []
-        for position in positions:
-            for p in Model.players:
-                if p.position.value == position:
-                    result.append(p)
-        print_table(result)
-        return result
-    if choice == 2:
-        result=list(Model.players)
-        for i in range (len(result)):
-            for j in range (len(result)-1-i):
-                if result[j].birth_year < result[j+1].birth_year:
-                    result[j], result[j+1] = result[j+1], result[j]
-        print_table(result)
-        return result
-    else:
-        result = list(Model.players)
-        option = get_int("1)ascending 2)descending: ",1,2)
-        if option == 1:
-            for i in range(len(result)):
-                for j in range(len(result) -1 -i):
-                    if result[j].salary > result[j+1].salary:
-                        result[j], result[j+1] = result[j+1], result[j]
-            print_table(result)
-            return result
-        else:
-            for i in range(len(result)):
-                for j in range(len(result) -1 -i):
-                    if result[j].salary < result[j+1].salary:
-                        result[j], result[j+1] = result[j+1], result[j]
-            print_table(result)
-            return result
+
+    choice = get_int(
+        "Sort by 1) Position 2) Birth year 3) Salary: ", 1, 3
+    )
+
+    ascending = True
+    if choice == 3:
+        direction = get_int("1) Ascending 2) Descending: ", 1, 2)
+        ascending = direction == 1
+
+    result = services.roster.get_sorted_players(choice, ascending)
+    print_table(result)
+    return result
+
 
 def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
     while True:
@@ -250,14 +224,14 @@ def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
 
 
 def filter_salary():
-    if not Model.players:
+    if not services.roster.players:
         print("\nNo players selected.")
         return []
 
     low_sf = get_int_of_filter('The lower bound of the salary is :',0,1000000000)
     high_sf = get_int_of_filter('The upper bound of the salary is :',low_sf,1000000000)
 
-    result_sf = Model.filter_by_salary(low_sf, high_sf)
+    result_sf = services.roster.filter_by_salary(low_sf, high_sf)
     if not result_sf:
         print(f'\n No player owns the salary between {low_sf} and {high_sf}')
         return result_sf
@@ -277,7 +251,7 @@ def run_console():
         elif choice == "2":
             remove_player()
         elif choice == "3":
-            print_table(Model.players)
+            print_table(services.roster.players)
         elif choice =="4":
             edit_player()
         elif choice =="5":
@@ -291,3 +265,4 @@ def run_console():
             print("\nGoodbye!")
         else:
             print("Please enter a valid option")
+
