@@ -101,7 +101,7 @@ def edit_player():
         print("Cancelled.")
         return
 
-    player = services.roster.find_player(player_id)
+    player = services.roster.find_player_by_id(player_id)
 
     if player is None:
         print(f"Player {player_id} was not found.")
