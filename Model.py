@@ -1,3 +1,5 @@
+from idlelib.colorizer import matched_named_groups
+
 from Class import Player
 
 players = []
@@ -13,3 +15,53 @@ def add_player(name, birth_year, position,jersey_number, salary, previous_club):
     players.append(player)
     next_id += 1
     return player
+
+def find_player_by_id(player_id):
+    for player in players:
+        if player.player_id == player_id:
+            return player
+    return None
+
+
+def remove_player(player_id):
+    player = find_player_by_id(player_id)
+    if player is None:
+        return False
+    players.remove(player)
+    return True
+
+def find_player_by_name(name):
+    for player in players:
+        if player.name.lower() == name.lower():
+            return player
+    return None
+
+def filter_by_salary(low:int, high:int):
+    matches = []
+    for player in players:
+        if low <= player.salary >= high:
+            matches.append(player)
+
+    return matches
+
+def edit_player(player, field, value):
+    editable_fields = (
+        "name",
+        "birth_year",
+        "position",
+        "jersey_number",
+        "salary",
+        "previous_club"
+    )
+
+    if field not in editable_fields:
+        raise ValueError("Invalid player field.")
+
+    if field == "jersey_number":
+        if value != player.jersey_number and jersey_used(value):
+            return False
+
+    setattr(player, field, value)
+    return True
+
+
