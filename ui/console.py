@@ -17,22 +17,20 @@ def show_menu():
 positions = ["GK","DF","MF","FW"]
 
 #-------------------------Some Tools----------------------------------
-def get_int(prompt: str, low: int, high: int):
-    """the template for getting an integer from the user"""
+def get_int(prompt, low, high=None):
     while True:
-        initial_data = input(prompt).strip()
-        if initial_data == "":
-            print("Please enter an integer.")
-            continue
         try:
-            value = int(initial_data)
+            value = int(input(prompt))
+
+            if value < low:
+                print(f"Please enter a number greater than or equal to {low}.")
+            elif high is not None and value > high:
+                print(f"Please enter a number less than or equal to {high}.")
+            else:
+                return value
+
         except ValueError:
-            print("Please enter an integer.")
-            continue
-        if low <= value <= high:
-            return value
-        else:
-            print(f"  Value must be between {low} and {high}.")
+            print("Please enter a valid integer.")
 
 def get_text(prompt:str):
     """the template for getting a text from the user"""
@@ -74,18 +72,21 @@ def add_player():
 
 def remove_player():
     if not services.roster.players:
-        print("\nNo players have been input.")
+        print("\nNo players have been added.")
         return
+
     print_table(services.roster.players)
-    player_id = get_int("\nPlayer ID(0 to cancel): ",0,100)
-    if player_id ==0:
+
+    player_id = get_int("\nPlayer ID (0 to cancel): ", 0)
+
+    if player_id == 0:
         print("Cancelled.")
         return
-    if services.roster.remove_player(player_id):
-        print(f"Successfully removed player {player_id}")
-    else:
-        print(f"\nPlayer {player_id} was not found.")
 
+    if services.roster.remove_player(player_id):
+        print(f"Player {player_id} has been removed.")
+    else:
+        print(f"Player {player_id} was not found.")
 
 def edit_player():
     if not services.roster.players:
@@ -94,23 +95,20 @@ def edit_player():
 
     print_table(services.roster.players)
 
-    player_id = get_int(
-        "\nPlayer ID (0 to cancel): ",
-        0,
-        services.roster.next_id - 1
-    )
+    player_id = get_int("\nPlayer ID (0 to cancel): ", 0)
 
     if player_id == 0:
         print("Cancelled.")
         return
 
-    player = services.roster.find_player_by_id(player_id)
+    player = services.roster.find_player(player_id)
 
     if player is None:
-        print(f"Player {player_id} not found.")
+        print(f"Player {player_id} was not found.")
         return
 
     while True:
+        # Keep your existing editing logic here.
         print_table([player])
 
         print(
