@@ -1,10 +1,9 @@
-from models import player
-from colors import color,Fore
+from ui.colors import Fore, color
 
 
 def print_table(players):
     if not players:
-        print(f'{color('\nNo players selected.', Fore.LIGHTRED_EX)}')
+        print(color("\nNo players selected.", Fore.LIGHTRED_EX))
         return
 
     header = (
@@ -22,6 +21,8 @@ def print_table(players):
         )
 
     print()
+
+
 def print_table2():
     print("\n===Edit===")
     print('1.Name')
