@@ -17,3 +17,4 @@ class Player:
         self.jersey_number = jersey_number
         self.salary = salary
         self.previous_club = previous_club
+        

@@ -1,6 +1,8 @@
 from models.player import Position
 import services.roster
 from ui.tables import print_table
+from services import validation
+from datetime import date
 
 def show_menu():
     """the main menu screen"""
@@ -32,6 +34,7 @@ def get_int(prompt, low, high=None):
         except ValueError:
             print("Please enter a valid integer.")
 
+
 def get_text(prompt:str):
     """the template for getting a text from the user"""
     while True:
@@ -45,32 +48,28 @@ def get_text(prompt:str):
 
 #-----------------------running code-------------------------
 def add_player():
-    while True:
-        name = get_text("Name: ")
-        if not name.strip().title():
-            print("\nPlease enter a name.")
-            continue
-        if not isinstance(name.strip().title(), str):
-            print("\nPlease enter a valid name.")
-            continue
-        name = name.strip().title()
-        break
-    birth_year = get_int("Birth Year: ",1970,2026)
+    """you can add a player with this function and be careful as there's some validation code"""
+    name = get_text("Name: ")
+    birth_year = get_int("Birth Year: ",validation.MIN_BIRTH_YEAR,date.today().year)
     choice = get_int("Position 1)GK 2)DF 3)MF 4)FW: ",1,4)
     position = Position(positions[choice-1])
     while True:
-        jersey_number = get_int("Jersey Number: ",1,99)
+        jersey_number = get_int("Jersey Number: ",1,validation.MAX_JERSEY_NUMBER)
         if not services.roster.jersey_used(jersey_number):
             break
         print("That number is already in use.")
-    salary = get_int("Salary/year: ",0,1000000000)
+    salary = get_int("Salary/year: ",0,validation.MAX_SALARY)
     club = input("Previous club (can be empty): ").strip().title()
-    services.roster.add_player(name,birth_year,position,jersey_number,salary,club)
-    print(f"\nSuccessfully added player {name.strip().title()}")
+    player = services.roster.add_player(name, birth_year, position,jersey_number, salary, club)
+    if player is None:
+        print("Unable to add player. Please check the details.")
+    else:
+        print(f"\nSuccessfully added player {name}")
 
 
 
 def remove_player():
+    """you can remove a player with this function and be careful as there's some validation code"""
     if not services.roster.players:
         print("\nNo players have been added.")
         return
@@ -88,7 +87,9 @@ def remove_player():
     else:
         print(f"Player {player_id} was not found.")
 
+
 def edit_player():
+    """in this function you can change some aspects of a player"""
     if not services.roster.players:
         print("\nNo players have been added.")
         return
@@ -120,24 +121,26 @@ def edit_player():
 
         if choice == 1:
             name = get_text("Name: ")
-            services.roster.edit_player(player, "name", name)
-            print("Name updated.")
+            if services.roster.edit_player(player, "name", name):
+                print("update successfully.")
+            else:
+                print("Unable to update name.")
 
         elif choice == 2:
             birth_year = get_int("Birth year: ", 1970, 2026)
-            services.roster.edit_player(player, "birth_year", birth_year)
-            print("Birth year updated.")
+            if services.roster.edit_player(player, "birth_year", birth_year):
+                print("update successfully.")
+            else:
+                print("Unable to update birth_year.")
 
         elif choice == 3:
-            option = get_int(
-                "New position 1) GK 2) DF 3) MF 4) FW: ",
-                1,
-                4
-            )
+            option = get_int("New position 1) GK 2) DF 3) MF 4) FW: ",1,4)
 
             position = Position(positions[option - 1])
-            services.roster.edit_player(player, "position", position)
-            print("Position updated.")
+            if services.roster.edit_player(player, "position", position):
+                print("Position updated.")
+            else:
+                print("Unable to update position.")
 
         elif choice == 4:
             while True:
@@ -153,16 +156,20 @@ def edit_player():
 
         elif choice == 5:
             salary = get_int("Salary/year: ", 0, 1000000000)
-            services.roster.edit_player(player, "salary", salary)
-            print("Salary updated.")
+            if services.roster.edit_player(player, "salary", salary):
+                print("Salary updated.")
+            else:
+                print("Invalid salary.")
 
         elif choice == 6:
             previous_club = input(
                 "New previous club (can be empty): "
             ).strip().title()
 
-            services.roster.edit_player(player, "previous_club", previous_club)
-            print("Previous club updated.")
+            if services.roster.edit_player(player, "previous_club", previous_club ):
+                print("update successfully.")
+            else:
+                print("Unable to update previous club.")
 
         elif choice == 0:
             print("Finished editing.")
@@ -185,6 +192,7 @@ def search_player():
 
 
 def sort_players():
+    """in this function you can sort players according to their salary and position"""
     if not services.roster.players:
         print("\nNo players selected.")
         return []
@@ -203,31 +211,15 @@ def sort_players():
     return result
 
 
-def get_int_of_filter(prompt:str,low_sf:int,high_sf:int):
-    while True:
-      filter_data1 = input(prompt).strip()
-      if filter_data1 =='':
-        print('The salary of the players should be an integer.So enter an integer,Please')
-        continue
-      try:
-        value_sf = int(filter_data1)
-      except ValueError:
-        print('The salary of the player should be an integer.So enter an integer,Please')
-        continue
-      if low_sf <= value_sf <= high_sf:
-        return value_sf
-      else:
-        print(f'   The salary of the players must be between {low_sf} and {high_sf} bro')
-
-
-
 def filter_salary():
+    """in this function you can filter players according to their salary or position"""
     if not services.roster.players:
         print("\nNo players selected.")
         return []
 
-    low_sf = get_int_of_filter('The lower bound of the salary is :',0,1000000000)
-    high_sf = get_int_of_filter('The upper bound of the salary is :',low_sf,1000000000)
+    low_sf = get_int("Minimum salary: ",0,validation.MAX_SALARY)
+
+    high_sf = get_int("Maximum salary: ",low_sf,validation.MAX_SALARY)
 
     result_sf = services.roster.filter_by_salary(low_sf, high_sf)
     if not result_sf:
@@ -236,7 +228,8 @@ def filter_salary():
     print(f'\n Player(s) who earn the salary between {low_sf} and {high_sf} are shown below')
     print_table(result_sf)
     return result_sf
-#####The function and variety that have '_sf' tail are for the function of sorting players with the salary .So don't use it again.
+"""The function and variety that have '_sf' tail are for the function of sorting players with the salary .
+So don't use it again."""
 
 
 def run_console():
@@ -263,4 +256,3 @@ def run_console():
             print("\nGoodbye!")
         else:
             print("Please enter a valid option")
-

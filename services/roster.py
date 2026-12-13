@@ -1,4 +1,5 @@
 from models.player import Player
+from services import validation
 
 players = []
 next_id = 1
@@ -6,10 +7,27 @@ next_id = 1
 def jersey_used(number):
     return any(p.jersey_number == number for p in players)
 
-def add_player(name, birth_year, position,jersey_number, salary, previous_club):
+def add_player(name, birth_year, position, jersey_number,
+               salary, previous_club):
     global next_id
+
+    if not validation.valid_name(name):
+        return None
+    if not validation.valid_birth_year(birth_year):
+        return None
+    if not validation.valid_position(position):
+        return None
+    if not validation.valid_jersey_number(jersey_number):
+        return None
+    if jersey_used(jersey_number):
+        return None
+    if not validation.valid_salary(salary):
+        return None
+    if not validation.valid_previous_club(previous_club):
+        return None
+
     player = Player(next_id, name, birth_year, position,
-                    jersey_number,salary,previous_club)
+                    jersey_number, salary, previous_club)
     players.append(player)
     next_id += 1
     return player
@@ -35,6 +53,8 @@ def find_player_by_name(name):
     return None
 
 def filter_by_salary(low:int, high:int):
+    if not validation.valid_salary_range(low, high):
+        return None
     matches = []
     for player in players:
         if low <= player.salary <= high:
@@ -43,21 +63,30 @@ def filter_by_salary(low:int, high:int):
     return matches
 
 def edit_player(player, field, value):
-    editable_fields = (
-        "name",
-        "birth_year",
-        "position",
-        "jersey_number",
-        "salary",
-        "previous_club"
-    )
-
-    if field not in editable_fields:
-        raise ValueError("Invalid player field.")
-
-    if field == "jersey_number":
+    if player is None:
+        return False
+    if field == "name":
+        if not validation.valid_name(value):
+            return False
+    elif field == "birth_year":
+        if not validation.valid_birth_year(value):
+            return False
+    elif field == "position":
+        if not validation.valid_position(value):
+            return False
+    elif field == "jersey_number":
+        if not validation.valid_jersey_number(value):
+            return False
         if value != player.jersey_number and jersey_used(value):
             return False
+    elif field == "salary":
+        if not validation.valid_salary(value):
+            return False
+    elif field == "previous_club":
+        if not validation.valid_previous_club(value):
+            return False
+    else:
+        return False
 
     setattr(player, field, value)
     return True
