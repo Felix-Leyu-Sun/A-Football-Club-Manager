@@ -1,6 +1,6 @@
 from datetime import date
 from models.player import Position
-
+from ui.colors import color,Fore
 """some constant variables which are used throughout the entire project 
 so we separate them from the other code"""
 MIN_BIRTH_YEAR = 1980
@@ -17,12 +17,12 @@ def valid_player_id(player_id):
 
 def valid_name(name):
     if not isinstance(name, str):
-        return False
+        return color('False', Fore.LIGHTRED_EX)
 
     if name.strip() == "":
-        return False
+        return color('False', Fore.LIGHTRED_EX)
 
-    return True
+    return color("True", Fore.LIGHTGREEN_EX)
 
 
 def valid_birth_year(birth_year):

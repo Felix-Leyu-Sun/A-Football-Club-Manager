@@ -1,9 +1,10 @@
-from ui.colors import Fore, color
+from ui.colors import color
+from colorama import Fore
 
 
 def print_table(players):
     if not players:
-        print(color("\nNo players selected.", Fore.LIGHTRED_EX))
+        print(f'{color('\nNo players selected.', Fore.LIGHTRED_EX)}')
         return
 
     header = (
@@ -32,3 +33,4 @@ def print_table2():
     print('5.Salary')
     print('6.Previous club')
     print('0.Done')
+
